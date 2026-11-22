@@ -1,0 +1,29 @@
+from reviewtool.duplicates import DoiStrategy, normalize_doi, normalize_title
+from reviewtool.record import Record
+
+
+def make(id, title, doi=""):
+    return Record(id=id, title=title, doi=doi)
+
+
+def test_normalize_doi():
+    assert normalize_doi("https://doi.org/10.1000/ABC") == "10.1000/abc"
+    assert normalize_doi("doi:10.1000/abc") == "10.1000/abc"
+
+
+def test_normalize_title():
+    assert normalize_title("Walkable Area Segmentation: A Survey!") == "walkable area segmentation a survey"
+
+
+def test_doi_strategy_finds_same_doi():
+    records = [
+        make("a", "Paper one", "10.1000/abc"),
+        make("b", "Paper one, other version", "https://doi.org/10.1000/ABC"),
+        make("c", "Paper two", "10.1000/xyz"),
+    ]
+    assert DoiStrategy().find_duplicates(records) == [(0, 1)]
+
+
+def test_doi_strategy_ignores_missing_doi():
+    records = [make("a", "Paper one"), make("b", "Paper one")]
+    assert DoiStrategy().find_duplicates(records) == []
