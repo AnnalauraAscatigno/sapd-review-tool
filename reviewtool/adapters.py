@@ -1,5 +1,6 @@
 import csv
 
+import bibtexparser
 import rispy
 
 from reviewtool.record import Record
@@ -10,6 +11,13 @@ def to_year(text):
     if text[:4].isdigit():
         return int(text[:4])
     return None
+
+
+def get_field(entry, name):
+    field = entry.fields_dict.get(name)
+    if field is None:
+        return ""
+    return field.value.replace("{", "").replace("}", "").strip()
 
 
 class RecordAdapter:
@@ -35,6 +43,7 @@ class CsvAdapter(RecordAdapter):
                 )
         return records
 
+
 class RisAdapter(RecordAdapter):
     def read(self, path):
         records = []
@@ -50,6 +59,25 @@ class RisAdapter(RecordAdapter):
                     year=to_year(entry.get("year", "")),
                     doi=entry.get("doi", "").strip(),
                     source="RIS",
+                )
+            )
+        return records
+
+
+class BibtexAdapter(RecordAdapter):
+    def read(self, path):
+        records = []
+        library = bibtexparser.parse_file(str(path))
+        for number, entry in enumerate(library.entries, start=1):
+            authors = [a.strip() for a in get_field(entry, "author").split(" and ") if a.strip()]
+            records.append(
+                Record(
+                    id=f"bib-{number}",
+                    title=get_field(entry, "title"),
+                    authors=authors,
+                    year=to_year(get_field(entry, "year")),
+                    doi=get_field(entry, "doi"),
+                    source="BibTeX",
                 )
             )
         return records
