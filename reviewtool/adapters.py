@@ -1,5 +1,7 @@
 import csv
 
+import rispy
+
 from reviewtool.record import Record
 
 
@@ -31,4 +33,23 @@ class CsvAdapter(RecordAdapter):
                         source="CSV",
                     )
                 )
+        return records
+
+class RisAdapter(RecordAdapter):
+    def read(self, path):
+        records = []
+        with open(path, encoding="utf-8") as f:
+            entries = rispy.load(f)
+        for number, entry in enumerate(entries, start=1):
+            title = entry.get("title") or entry.get("primary_title") or ""
+            records.append(
+                Record(
+                    id=f"ris-{number}",
+                    title=title.strip(),
+                    authors=list(entry.get("authors", [])),
+                    year=to_year(entry.get("year", "")),
+                    doi=entry.get("doi", "").strip(),
+                    source="RIS",
+                )
+            )
         return records
