@@ -1,2 +1,60 @@
-# sapd-review-tool
-"Strumento a riga di comando per la revisione sistematica (progetto SAPD, gruppo 10)"
+# SAPD review tool
+
+Command-line tool that supports a systematic literature review (SAPD project, Group 10).
+It is written in Python and does not use external services.
+
+## Status (milestone M1)
+
+Working now:
+- import of BibTeX, RIS and CSV files into one common record format
+- removal of duplicates, by DOI and by similar title
+
+Not done yet: selection decisions, Cohen's kappa, PRISMA counts and export.
+
+## Installation
+
+You need Python 3.10 or newer and Git.
+
+    git clone https://github.com/AnnalauraAscatigno/sapd-review-tool.git
+    cd sapd-review-tool
+    python -m venv .venv
+    .venv\Scripts\Activate.ps1
+    python -m pip install -r requirements.txt
+
+On Linux or macOS, activate the environment with `source .venv/bin/activate`.
+
+## Usage
+
+Import the files exported from the databases:
+
+    python -m reviewtool import tests/data/sample.csv tests/data/sample.ris tests/data/sample.bib
+
+This writes `data/records.json`. Then remove the duplicates:
+
+    python -m reviewtool dedup
+
+This writes `data/deduplicated.json` and prints how many records were found,
+how many duplicates were removed and how many records are kept.
+With the three sample files the result is: 6 records, 4 duplicates removed, 2 kept.
+
+If something is wrong (missing file, unknown format, wrong setting), the tool
+stops and prints a line that starts with `Error:`.
+
+## Settings
+
+The file `config.json` holds the settings. For now there is one:
+
+- `title_threshold`: a number from 0 to 1. Two titles without DOI are duplicates
+  if their similarity is at least this value. The default is 0.9.
+
+## Tests
+
+    python -m pytest
+
+## Folders
+
+- `reviewtool/` - the code (record, adapters, duplicates, importer, storage, config, command line)
+- `tests/` - the tests and the small sample files in `tests/data/`
+- `config.json` - the settings
+- `requirements.txt` - the fixed versions of the libraries
+- `data/` - the files produced by the tool (not saved in Git)
